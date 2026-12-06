@@ -3,7 +3,7 @@ from pydantic_settings import BaseSettings
 from functools import lru_cache
 
 class Settings(BaseSettings):
-    APP_NAME: str = "tiangong-agent"
+    APP_NAME: str = "medical-agent"
     APP_ENV: str = "dev"
     APP_DEBUG: bool = True
 
@@ -40,9 +40,14 @@ class Settings(BaseSettings):
        # 聊天模型
     BASE_URL_CHAT: str = ""
     DEEPSEEK_API_KEY: str = ""
+    deepseek_model: str = "deepseek-chat"
     CHAT_MODEL: str = "deepseek-chat"
-    EMBEDDING_MODEL: str = "text-embedding-v3"
+    EMBEDDING_MODEL: str = "BAAI/bge-m3"
     VL_MODEL: str = "qwen-vl"
+
+    # 向量模型（硅基流动 SiliconFlow，OpenAI 兼容接口）
+    SILICONFLOW_API_KEY: str = ""
+    SILICONFLOW_BASE_URL: str = "https://api.siliconflow.cn/v1"
 
     LOG_LEVEL: str = "DEBUG"
     LOG_DIR: str = "logs"

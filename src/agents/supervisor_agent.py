@@ -8,23 +8,20 @@ from agents.store_tools import save_memory, search_memory
 from infra.milvus_client import get_milvus_client_alias
 from infra.milvus_store import MilvusStore
 from src.infra.redis_cache import get_checkpointer_redis
+from src.core.config import get_settings
 from dotenv import load_dotenv
 load_dotenv()
 
 
 def _get_embedding_model():
-    """返回向量化模型。根据你的实际情况替换。"""
-    # 方案A：使用 DashScope（阿里云）: 环境变量需要配置 DASHSCOPE_API_KEY
-    from langchain_community.embeddings import DashScopeEmbeddings
-    return DashScopeEmbeddings(model="text-embedding-v3")
-
-    # 方案B：使用 Ollama 本地模型
-    # from langchain_ollama import OllamaEmbeddings
-    # return OllamaEmbeddings(model="nomic-embed-text")
-
-    # 方案C：使用 OpenAI
-    # from langchain_openai import OpenAIEmbeddings
-    # return OpenAIEmbeddings(model="text-embedding-3-small")
+    """返回向量化模型：硅基流动 SiliconFlow（OpenAI 兼容接口，BAAI/bge-m3 输出 1024 维）。"""
+    from langchain_openai import OpenAIEmbeddings
+    settings = get_settings()
+    return OpenAIEmbeddings(
+        model=settings.EMBEDDING_MODEL,
+        base_url=settings.SILICONFLOW_BASE_URL,
+        api_key=settings.SILICONFLOW_API_KEY,
+    )
 
 # 创建出 监督 Agent
 async def create_supervisor_agent():
@@ -45,7 +42,7 @@ async def create_supervisor_agent():
     store = MilvusStore(
         alias=milvus_alias,
         embeddings=embedding_model,
-        dims=1024,   # DashScope text-embedding-v3 默认输出 1024 维
+        dims=1024,   # BAAI/bge-m3 输出 1024 维
     )
 
     # 4. 长期记忆工具
@@ -57,7 +54,8 @@ async def create_supervisor_agent():
         tools=tools,
         system_prompt=(
             "你是天宫医疗的智能助手。"
-            "当用户提到重要的个人信息或病史时，使用 save_memory 工具记住它。"
+            "当用户提到任何重要的个人信息或病史（姓名、过敏史、用药、手术史、慢性病等）时，"
+            "必须立即调用 save_memory 工具进行保存，不要只在回复中口头说'已记住'而不调用工具。"
             "当需要回忆用户历史信息时，使用 search_memory 工具检索。"
         ),
         middleware=[

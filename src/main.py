@@ -66,7 +66,9 @@ def create_app() -> FastAPI:
                   lifespan=lifespan,
                   )
 
-
+    # src/main.py，在 create_app() 函数中添加：
+    from src.api.routers.chat import router as chat_router
+    app.include_router(chat_router)
     # 注册中间件
     app.add_middleware(LoggingMiddleware)
     # 注册跨域中间件

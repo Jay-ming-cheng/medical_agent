@@ -1,6 +1,7 @@
 # 读取环境变量
 from pydantic_settings import BaseSettings
 from functools import lru_cache
+from langchain_openai import ChatOpenAI
 
 class Settings(BaseSettings):
     APP_NAME: str = "medical-agent"
@@ -66,3 +67,20 @@ class Settings(BaseSettings):
 @lru_cache  # lru 把对象实例保存到内存中。这是一种单例的实现
 def get_settings() -> Settings:
     return Settings()
+
+
+@lru_cache  # 相同 temperature 复用同一模型实例（模型对象无状态，可安全共享）
+def get_llm(temperature: float = 0.1) -> ChatOpenAI:
+    """创建聊天模型实例（OpenAI 兼容接口）。
+
+    通过 .env 中的 BASE_URL_CHAT / CHAT_MODEL / DASHSCOPE_API_KEY 配置，
+    当前指向阿里云百炼 DashScope 的 Qwen（qwen-max）。
+    如需切换到 DeepSeek 等其它 OpenAI 兼容服务，改 .env 三项即可。
+    """
+    settings = get_settings()
+    return ChatOpenAI(
+        model=settings.CHAT_MODEL,
+        api_key=settings.DASHSCOPE_API_KEY,
+        base_url=settings.BASE_URL_CHAT,
+        temperature=temperature,
+    )
